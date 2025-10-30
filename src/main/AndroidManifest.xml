@@ -31,6 +31,10 @@
             android:name=".activity.CreateOrderActivity"
             android:exported="false" />
 
+        <service
+            android:name=".Notifications.NotifyJobService"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
     </application>
 
 </manifest>
