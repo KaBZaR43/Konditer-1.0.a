@@ -80,7 +80,7 @@ public class OrdersListFragment extends Fragment {
                 activeOrders.add(order);
             }
         }
-        mOrders = activeOrders; // 🔥 Сохраняем активный список заказов
+        mOrders = activeOrders; // Сохраняем активный список заказов
         adapter.updateOrders(activeOrders);
     }
 

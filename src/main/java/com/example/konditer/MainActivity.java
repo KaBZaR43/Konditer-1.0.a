@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.view.MenuItem;
 import android.view.View;
@@ -12,6 +13,7 @@ import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.GravityCompat;
@@ -21,17 +23,22 @@ import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.example.konditer.Notifications.JobSchedulerSetup;
+import com.example.konditer.Notifications.NotificationModel;
+import com.example.konditer.Notifications.NotificationSender;
+import com.example.konditer.Notifications.NotificationsChannelCreator;
 import com.example.konditer.activity.CreateOrderActivity;
 import com.example.konditer.adapters.OrderAdapter;
 import com.example.konditer.db.JsonStorageHelper;
-import com.example.konditer.db.NotificationStorageHelper;
+import com.example.konditer.Notifications.NotificationStorageHelper;
 import com.example.konditer.fragments.HistoryFragment;
-import com.example.konditer.fragments.NotificationsFragment;
+import com.example.konditer.Notifications.NotificationsFragment;
 import com.example.konditer.fragments.OrdersListFragment;
 import com.example.konditer.fragments.StatisticsFragment;
 import com.example.konditer.models.OrderInfo;
 import com.google.android.material.navigation.NavigationView;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 public class MainActivity extends AppCompatActivity implements NavigationView.OnNavigationItemSelectedListener {
@@ -56,6 +63,9 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        NotificationsChannelCreator.createChannels(this);
+        NotificationSender.requestPostNotificationsPermission(this);
+        JobSchedulerSetup.setupJobScheduler(this);
 
         // Привязка к RecyclerView
         recyclerView = findViewById(R.id.orders_recyclerview);
@@ -77,6 +87,34 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
 
         // Показываем фрагмент списка заказов сразу при старте активности
         loadInitialFragment();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults); // Обязательная строка
+
+        if (requestCode == NotificationSender.REQUEST_CODE_POST_NOTIFICATION_PERMISSION) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                // Создали объект уведомления
+                NotificationModel notification = new NotificationModel(
+                        System.currentTimeMillis(), // уникальный ID
+                        "Успешно", // Заголовок уведомления
+                        "Разрешение на уведомления получено.", // Содержимое уведомления
+                        LocalDateTime.now(), // Текущее время
+                        false, // Изначально уведомление не прочитано
+                        "", // Название заказа (оставляем пустым, если это системное уведомление)
+                        LocalDateTime.now(), // Текущий срок сдачи (может быть текущий момент)
+                        0.0, // Стоимость (неактуальна для системных уведомлений)
+                        "" // Клиент (также неактуален)
+                );
+
+                // Отправляем уведомление
+                NotificationSender.sendNotification(this, notification);
+            } else {
+                // Разрешение не дано, выводим сообщение пользователю
+                Toast.makeText(this, "Необходимо разрешить уведомления для нормальной работы приложения.", Toast.LENGTH_LONG).show();
+            }
+        }
     }
 
     private void loadOrders() {
@@ -230,7 +268,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         } else if (screenId == R.id.menu_statistics) { // Экран статистики
             transaction.add(R.id.fragment_container, new StatisticsFragment());
         } else if (screenId == R.id.menu_notifications) {// Экран уведомлений
-            transaction.add(R.id.fragment_container, new NotificationsFragment(storageHelper));
+            transaction.add(R.id.fragment_container, NotificationsFragment.newInstance(storageHelper));
         }
 
         // Завершаем транзакцию с commitAllowingStateLoss, чтобы предотвратить ошибки состояния Activity
