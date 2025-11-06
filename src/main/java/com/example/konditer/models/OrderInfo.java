@@ -240,17 +240,4 @@ public class OrderInfo implements Parcelable {
         Log.i("OrderSystem", "ID=" + id + ": " + message);
     }
 
-    /* Дополнительные методы
-    public boolean isCompleted() {
-        return status == OrderStatus.Выполнен;
-    }
-
-    public boolean isCancelled() {
-        return status == OrderStatus.Отменен;
-    }
-
-    public boolean isActive() {
-        return status == OrderStatus.Активный;
-    }*/
-
 }
