@@ -145,7 +145,7 @@ public class StatisticsFragment extends Fragment {
             statisticsTotalValue.setText("Всего заказов: " + totalOrders);
             statisticsCompletedValue.setText("Выполнено заказов: " + completedOrders);
             statisticsCanceledValue.setText("Отменено заказов: " + canceledOrders);
-            statisticsRevenueValue.setText("Общая выручка: " + totalRevenue + " руб.");
+            statisticsRevenueValue.setText("Общая выручка (за выполненные заказы): " + totalRevenue + " руб.");
         } else {
             statisticsTotalValue.setText("Нет заказов за выбранный период");
             statisticsCompletedValue.setText("");
@@ -168,6 +168,7 @@ public class StatisticsFragment extends Fragment {
 
     private double calculateTotalRevenue(List<OrderInfo> orders) {
         return orders.stream()
+                .filter(order -> order.getStatus() == OrderStatus.Выполнен) // Только выполненные заказы
                 .mapToDouble(OrderInfo::getPrice)
                 .sum();
     }

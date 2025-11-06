@@ -4,7 +4,6 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
-import android.widget.ExpandableListView;
 import android.widget.Spinner;
 import android.widget.Toast;
 
@@ -12,19 +11,15 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.konditer.Constants;
 import com.example.konditer.R;
-import com.example.konditer.adapters.IngredientsAdapter;
 import com.example.konditer.db.JsonStorageHelper;
-import com.example.konditer.models.IngredientChild;
-import com.example.konditer.models.IngredientGroup;
 import com.example.konditer.models.OrderInfo;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
+import java.util.Date;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -33,12 +28,7 @@ public class CreateOrderActivity extends AppCompatActivity {
 
     private EditText inputClientName, inputOrderTitle, inputDeadline, inputPhoneNumber, inputWeight, editTextOrderPrice, inputDiscountPercentage, inputDescription, editTextNotes;
     private Spinner spinnerPlatform;
-    private EditText inputDecorations;
-    private IngredientsAdapter adapter;
-
-    // Переменные для хранения данных
-    private List<IngredientGroup> groups;
-    private Map<IngredientGroup, List<IngredientChild>> ingredientsMap;
+    private EditText inputBiscuits, inputFillings, inputCreams;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -56,15 +46,14 @@ public class CreateOrderActivity extends AppCompatActivity {
         inputDescription = findViewById(R.id.input_description);
         editTextNotes = findViewById(R.id.editTextNotes);
         spinnerPlatform = findViewById(R.id.spinner_platform);
-        ExpandableListView expandableListView = findViewById(R.id.expandableListViewIngredients);
+
+        // Новые поля для ингредиентов
+        inputBiscuits = findViewById(R.id.input_biscuits);
+        inputFillings = findViewById(R.id.input_fillings);
+        inputCreams = findViewById(R.id.input_creams);
 
         // Инициализируем Spinner
         initializeSpinner();
-
-        // Подготовка данных и адаптер
-        prepareData();
-        adapter = new IngredientsAdapter(this, groups, ingredientsMap);
-        expandableListView.setAdapter(adapter);
 
         // Нажатие на кнопку "Сохранить заказ"
         findViewById(R.id.btn_save_order).setOnClickListener(v -> saveOrder());
@@ -72,7 +61,7 @@ public class CreateOrderActivity extends AppCompatActivity {
 
     // Инициализация Spinner'а для выбора платформы связи
     private void initializeSpinner() {
-        // Массив социальных сетей
+        // Массив платформ
         String[] platforms = {"VK", "Telegram", "Avito"};
 
         // Адаптер для Spinner'а
@@ -81,58 +70,6 @@ public class CreateOrderActivity extends AppCompatActivity {
 
         // Назначаем адаптер
         spinnerPlatform.setAdapter(platformAdapter);
-    }
-
-    // Метод подготовки данных для расширяемого списка
-    private void prepareData() {
-        groups = Arrays.asList(
-                new IngredientGroup("Бисквиты"),
-                new IngredientGroup("Начинки"),
-                new IngredientGroup("Крем")
-        );
-
-        ingredientsMap = new HashMap<>();
-
-        ingredientsMap.put(groups.get(0), Arrays.asList(
-                new IngredientChild("Ванильный"),
-                new IngredientChild("Шоколадный"),
-                new IngredientChild("Красный бархат"),
-                new IngredientChild("Морковный"),
-                new IngredientChild("Ореховый"),
-                new IngredientChild("Кофейный"),
-                new IngredientChild("Меренговые коржи"),
-                new IngredientChild("Молочная девочка"),
-                new IngredientChild("Медовик")
-        ));
-
-        ingredientsMap.put(groups.get(1), Arrays.asList(
-                new IngredientChild("Компотэ малиновый"),
-                new IngredientChild("Компотэ клубничный"),
-                new IngredientChild("Компотэ вишневый"),
-                new IngredientChild("Компотэ манго-маракуя"),
-                new IngredientChild("Мусс на белом шоколаде"),
-                new IngredientChild("Мусс на тёмном шоколаде"),
-                new IngredientChild("Мусс фисташковый"),
-                new IngredientChild("Мусс ягодный"),
-                new IngredientChild("Крамбл"),
-                new IngredientChild("Хрустящий слой из банана, ореха и вафель"),
-                new IngredientChild("Курд лимонный"),
-                new IngredientChild("Курд апельсиновый"),
-                new IngredientChild("Киндер Кантри"),
-                new IngredientChild("С попкорном")
-        ));
-
-        ingredientsMap.put(groups.get(2), Arrays.asList(
-                new IngredientChild("Заварной с маскарпоне"),
-                new IngredientChild("Заварной"),
-                new IngredientChild("Крем-чиз"),
-                new IngredientChild("Крем-чиз с маскарпоне"),
-                new IngredientChild("Ореховый крем-чиз"),
-                new IngredientChild("Пломбирный крем"),
-                new IngredientChild("Карамельный крем"),
-                new IngredientChild("Kофейный"),
-                new IngredientChild("Сметанный")
-        ));
     }
 
     // Обработка нажатия на кнопку "Сохранить заказ"
@@ -185,15 +122,10 @@ public class CreateOrderActivity extends AppCompatActivity {
             String description = inputDescription.getText().toString();
             String notes = editTextNotes.getText().toString();
 
-            // Получаем выбранные элементы из адаптера
-            List<String> chosenProducts = adapter.getSelectedItems();
-
-            // Распределяем выбранные продукты по категориям
-            List<String> biscuits = new ArrayList<>();
-            List<String> fillings = new ArrayList<>();
-            List<String> creams = new ArrayList<>();
-
-            classifyProducts(chosenProducts, biscuits, fillings, creams);
+            // Получаем ингредиенты из полей ввода
+            List<String> biscuits = convertCommaSeparatedToList(inputBiscuits.getText().toString());
+            List<String> fillings = convertCommaSeparatedToList(inputFillings.getText().toString());
+            List<String> creams = convertCommaSeparatedToList(inputCreams.getText().toString());
 
             OrderInfo newOrder = new OrderInfo(
                     clientFullName,
@@ -260,54 +192,8 @@ public class CreateOrderActivity extends AppCompatActivity {
         }
     }
 
-    // Метод для классификации продуктов по категориям
-    private void classifyProducts(List<String> products, List<String> biscuits, List<String> fillings, List<String> creams) {
-        for (String product : products) {
-            switch (product) {
-                // Бисквиты
-                case "Ванильный":
-                case "Шоколадный":
-                case "Красный бархат":
-                case "Морковный":
-                case "Ореховый":
-                case "Кофейный":
-                case "Меренговые коржи":
-                case "Молочная девочка":
-                case "Медовик":
-                    biscuits.add(product);
-                    break;
-
-                // Наполнители
-                case "Компотэ малиновый":
-                case "Компотэ клубничный":
-                case "Компотэ вишневый":
-                case "Компотэ манго-маракуя":
-                case "Мусс на белом шоколаде":
-                case "Мусс на тёмном шоколаде":
-                case "Мусс фисташковый":
-                case "Мусс ягодный":
-                case "Крамбл":
-                case "Хрустящий слой из банана, ореха и вафель":
-                case "Курд лимонный":
-                case "Курд апельсиновый":
-                case "Киндер Кантри":
-                case "С попкорном":
-                    fillings.add(product);
-                    break;
-
-                // Кремы
-                case "Заварной с маскарпоне":
-                case "Заварной":
-                case "Крем-чиз":
-                case "Крем-чиз с маскарпоне":
-                case "Ореховый крем-чиз":
-                case "Пломбирный крем":
-                case "Карамельный крем":
-                case "Kофейный":
-                case "Сметанный":
-                    creams.add(product);
-                    break;
-            }
-        }
+    // Метод для перевода строки, разделённой запятыми, в список
+    private List<String> convertCommaSeparatedToList(String commaSeparated) {
+        return commaSeparated.isEmpty() ? new ArrayList<>() : Arrays.asList(commaSeparated.split("\\s*,\\s*"));
     }
 }

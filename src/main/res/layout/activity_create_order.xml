@@ -88,18 +88,34 @@
             android:inputType="text"
             android:hint="@string/order_notes"/>
 
-        <!-- Расширяемый список для выбора продукции -->
-        <!-- Отключаем индикатор стрелочки -->
-
-
-        <ExpandableListView
-            android:id="@+id/expandableListViewIngredients"
+        <!-- Поле для ручного ввода бисквитов -->
+        <EditText
+            android:id="@+id/input_biscuits"
             android:layout_width="match_parent"
-            android:layout_height="198dp"
-            android:groupIndicator="@null" />
+            android:layout_height="wrap_content"
+            android:inputType="textMultiLine"
+            android:lines="3"
+            android:hint="Введите список бисквитов через запятую"/>
+
+        <!-- Поле для ручного ввода начинки -->
+        <EditText
+            android:id="@+id/input_fillings"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="textMultiLine"
+            android:lines="3"
+            android:hint="Введите список начинок через запятую"/>
+
+        <!-- Поле для ручного ввода кремов -->
+        <EditText
+            android:id="@+id/input_creams"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="textMultiLine"
+            android:lines="3"
+            android:hint="Введите список кремов через запятую"/>
 
         <!-- Кнопка сохранения заказа -->
-
         <Button
             android:id="@+id/btn_save_order"
             android:layout_width="match_parent"
